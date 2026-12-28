@@ -301,8 +301,10 @@ module "sync_members" {
         "cognito-idp:AdminAddUserToGroup",
         "cognito-idp:AdminCreateUser",
         "cognito-idp:AdminDeleteUser",
+        "cognito-idp:AdminGetUser",
         "cognito-idp:AdminRemoveUserFromGroup",
-        "cognito-idp:AdminUpdateUserAttributes"
+        "cognito-idp:AdminUpdateUserAttributes",
+        "cognito-idp:AdminUserGlobalSignOut"
       ]
       resources = [
         aws_cognito_user_pool.portal.arn

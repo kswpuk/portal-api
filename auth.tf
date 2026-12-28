@@ -24,6 +24,10 @@ module "auth_lambda" {
       actions   = ["dynamodb:BatchGetItem"]
       resources = [aws_dynamodb_table.auth_table.arn]
     }
+    cognito = {
+      actions   = ["cognito-idp:AdminGetUser"]
+      resources = [aws_cognito_user_pool.portal.arn]
+    }
   }
   assume_role_policy_statements = local.lambda_assume_role_policy
 
@@ -31,6 +35,7 @@ module "auth_lambda" {
     TABLE_NAME            = aws_dynamodb_table.auth_table.id
     COGNITO_USER_POOL_ID  = aws_cognito_user_pool.portal.id
     COGNITO_APP_CLIENT_ID = aws_cognito_user_pool_client.portal.id
+    COMMITTEE_GROUP       = aws_cognito_user_group.committee.name
   }
 }
 

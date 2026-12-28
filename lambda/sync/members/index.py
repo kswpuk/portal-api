@@ -333,6 +333,26 @@ def update_user_groups(membershipNumber, newImage, oldImage):
     except Exception as e:
       logger.error(f"Unable to add user {membershipNumber} to group {COMMITTEE_GROUP}: {str(e)}")
 
+  if newRoleGroup is not None:
+    sign_out_if_no_mfa(membershipNumber)
+
+
+def sign_out_if_no_mfa(membershipNumber):
+  try:
+    user = cognito.admin_get_user(
+      UserPoolId=USER_POOL,
+      Username=membershipNumber
+    )
+    mfa_settings = user.get('UserMFASettingList', [])
+    if 'SOFTWARE_TOKEN_MFA' not in mfa_settings:
+      logger.info(f"User {membershipNumber} assigned a committee role without MFA enabled; signing out active sessions")
+      cognito.admin_user_global_sign_out(
+        UserPoolId=USER_POOL,
+        Username=membershipNumber
+      )
+  except Exception as e:
+    logger.error(f"Unable to verify MFA or sign out user {membershipNumber}: {str(e)}")
+
 
 def get_cognito_group(role):
   if role == "MANAGER":

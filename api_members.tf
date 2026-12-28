@@ -362,6 +362,84 @@ module "members_id_membershipnumber_POST" {
   lambda_runtime      = local.lambda_runtime
 }
 
+# /members/{id}/mfa
+
+module "members_id_mfa" {
+  source     = "./api_resource"
+  depends_on = [aws_api_gateway_rest_api.portal]
+
+  rest_api_id = aws_api_gateway_rest_api.portal.id
+  parent_id   = module.members_id.resource_id
+  path_part   = "mfa"
+}
+
+module "members_id_mfa_GET" {
+  source     = "./api_method_lambda"
+  depends_on = [aws_api_gateway_rest_api.portal]
+
+  rest_api_name = aws_api_gateway_rest_api.portal.name
+  path          = module.members_id_mfa.resource_path
+
+  http_method = "GET"
+
+  prefix      = var.prefix
+  name        = "members_id_mfa"
+  description = "Get MFA status for member"
+
+  authorizer_id = aws_api_gateway_authorizer.portal.id
+
+  lambda_path = "${path.module}/lambda/api/members/{id}/mfa/GET"
+
+  lambda_policy = {
+    cognito = {
+      actions   = ["cognito-idp:AdminGetUser"]
+      resources = [aws_cognito_user_pool.portal.arn]
+    }
+  }
+
+  lambda_env = {
+    USER_POOL = aws_cognito_user_pool.portal.id
+  }
+
+  lambda_architecture = local.lambda_architecture
+  lambda_runtime      = local.lambda_runtime
+}
+
+module "members_id_mfa_DELETE" {
+  source     = "./api_method_lambda"
+  depends_on = [aws_api_gateway_rest_api.portal]
+
+  rest_api_name = aws_api_gateway_rest_api.portal.name
+  path          = module.members_id_mfa.resource_path
+
+  http_method = "DELETE"
+
+  prefix      = var.prefix
+  name        = "members_id_mfa"
+  description = "Reset MFA for member"
+
+  authorizer_id = aws_api_gateway_authorizer.portal.id
+
+  lambda_path = "${path.module}/lambda/api/members/{id}/mfa/DELETE"
+
+  lambda_policy = {
+    cognito = {
+      actions = [
+        "cognito-idp:AdminSetUserMFAPreference",
+        "cognito-idp:AdminUserGlobalSignOut"
+      ]
+      resources = [aws_cognito_user_pool.portal.arn]
+    }
+  }
+
+  lambda_env = {
+    USER_POOL = aws_cognito_user_pool.portal.id
+  }
+
+  lambda_architecture = local.lambda_architecture
+  lambda_runtime      = local.lambda_runtime
+}
+
 # /members/{id}/necker
 
 module "members_id_necker" {

@@ -14,6 +14,9 @@ TABLE_NAME = os.environ['TABLE_NAME']
 AWS_REGION = os.environ['AWS_REGION']
 COGNITO_USER_POOL_ID = os.environ['COGNITO_USER_POOL_ID']
 COGNITO_APP_CLIENT_ID = os.environ['COGNITO_APP_CLIENT_ID']
+COMMITTEE_GROUP = os.environ.get('COMMITTEE_GROUP', 'COMMITTEE')
+
+cognito = boto3.client('cognito-idp', region_name=AWS_REGION)
 
 logger.debug(f"AWS Region: "+AWS_REGION)
 logger.debug(f"Table Name: "+TABLE_NAME)
@@ -48,8 +51,16 @@ def handler(event, context):
         if claims is False:
             return get_deny_policy()
 
-        groups = claims['cognito:groups']
+        groups = claims.get('cognito:groups', [])
         logger.debug(f"Groups: {groups}")
+
+        if not groups:
+            logger.warning(f"User {claims['username']} has no Cognito groups")
+            return get_deny_policy()
+
+        if requires_mfa(groups) and not has_mfa_enabled(claims['username']):
+            logger.warning(f"Denying access for user {claims['username']} in committee group without MFA enabled")
+            return get_deny_policy()
 
         results = batch_query_wrapper(TABLE_NAME, 'group', groups)
         logger.debug(f"Query results: {results}")
@@ -75,6 +86,23 @@ def handler(event, context):
         raise e
 
     return get_deny_policy()
+
+
+def requires_mfa(groups):
+    return COMMITTEE_GROUP in groups
+
+
+def has_mfa_enabled(username):
+    try:
+        response = cognito.admin_get_user(
+            UserPoolId=COGNITO_USER_POOL_ID,
+            Username=username
+        )
+        mfa_settings = response.get('UserMFASettingList', [])
+        return 'SOFTWARE_TOKEN_MFA' in mfa_settings
+    except Exception as e:
+        logger.error(f"Failed to check MFA status for user {username}: {e}")
+        return False
 
 
 def get_response_object(policyDocument, principalId='unknown', context={}):
